@@ -43,6 +43,9 @@ Grab the latest build from **[Releases](https://github.com/ghostrager1990/Photon
 1. Extract the zip anywhere on your PC.
 2. Launch **`PhotonTray.exe`** (left-click the tray sunburst icon to open the flyout).
 
+> [!NOTE]
+> **Windows SmartScreen warning?** Because this is a free, open-source solo project without a paid Authenticode certificate, Windows may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway**—all release zips are built transparently from this source code by GitHub Actions, and you can scan any file on [VirusTotal](https://www.virustotal.com/) or build from source yourself.
+
 ---
 
 ## 🎮 Controls & Shortcuts
