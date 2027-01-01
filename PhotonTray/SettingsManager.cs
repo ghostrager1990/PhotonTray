@@ -9,6 +9,12 @@ namespace PhotonTray
     public class AppSettings
     {
         public int StepSize { get; set; } = 10;
+        public int HotkeyTargetMonitorIndex { get; set; } = 0;
+        public bool ScheduleEnabled { get; set; } = false;
+        public string DayTime { get; set; } = "07:00";
+        public int DayBrightness { get; set; } = 80;
+        public string NightTime { get; set; } = "20:00";
+        public int NightBrightness { get; set; } = 35;
         public string KeyBrightUp { get; set; } = "None";
         public string KeyBrightDown { get; set; } = "None";
         public string KeyContrastUp { get; set; } = "None";

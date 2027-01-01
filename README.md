@@ -24,9 +24,9 @@ A lightweight, Windows 11-native system tray utility for DDC/CI monitor control 
 | :--- | :--- |
 | **🪟 Windows 11 Fluent Flyout** | Native DWM Acrylic backdrop blur, rounded corners, and dark styling right above your tray. |
 | **🖥️ Hardware DDC/CI Control** | Adjusts real monitor backlight **Brightness** and **Contrast**—zero fake software dimming overlays. |
-| **🔀 Multi-Monitor & Sync All** | Auto-detects connected displays, updates live on plug/unplug (`DisplaySettingsChanged`), and supports **Refresh Monitors** + **Sync all**. |
-| **⌨️ Global Hotkeys** | Customizable keybindings for single or ALL displays with adjustable step size (`1%–50%`). |
-| **🖱️ Smooth Wheel & Live Tooltip** | Hover sliders and scroll to tweak by `2%`, with live `B: XX% | C: XX%` shown on tray hover. |
+| **🖱️ Smooth Wheel & OSD Toast** | Hover sliders to tweak by `2%`, live `B: XX% | C: XX%` tray tooltip, and non-activating translucent **OSD pill** on hotkey/preset changes. |
+| **🌅 Presets & Auto-Schedule** | One-click tray presets (**Gaming 100%**, **Day 80%**, **Evening 50%**, **Night 20%**) plus optional Day/Night time-based brightness scheduling. |
+| **🔀 Multi-Monitor & Sync All** | Auto-detects connected displays, updates live on plug/unplug (`DisplaySettingsChanged`), per-monitor hotkey target selector, and **Sync all**. |
 | **🔒 Built-In Safety** | Single-instance `Mutex`, proper `DestroyPhysicalMonitors` / `DestroyIcon` cleanup, and safe min/max capability clamping. |
 
 ---
@@ -37,8 +37,8 @@ Grab the latest build from **[Releases](https://github.com/ghostrager1990/Photon
 
 | Package | Best For |
 | :--- | :--- |
-| **`PhotonTray-v1.1.0-win-x64-slim.zip`** | Recommended if you already have **.NET 8 Desktop Runtime** |
-| **`PhotonTray-v1.1.0-win-x64.zip`** | Standalone — **no `.NET 8` runtime required** |
+| **`PhotonTray-v1.2.0-win-x64-slim.zip`** | Recommended if you already have **.NET 8 Desktop Runtime** |
+| **`PhotonTray-v1.2.0-win-x64.zip`** | Standalone — **no `.NET 8` runtime required** |
 
 1. Extract the zip anywhere on your PC.
 2. Launch **`PhotonTray.exe`** (left-click the tray sunburst icon to open the flyout).
