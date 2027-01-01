@@ -17,7 +17,10 @@ namespace PhotonTray
         private readonly Icon _appIcon;
         private readonly SliderPopupForm _popupForm;
         private readonly OptionsForm _optionsForm;
+        private readonly OsdToastForm _osdToast;
         private readonly ContextMenuStrip _rightClickMenu;
+        private readonly System.Windows.Forms.Timer _scheduleTimer;
+        private string _lastSchedulePhase = string.Empty;
 
         public TrayApplicationContext()
         {
@@ -25,8 +28,18 @@ namespace PhotonTray
 
             _popupForm = new SliderPopupForm();
             _optionsForm = new OptionsForm(RegisterAppHotkeys);
+            _osdToast = new OsdToastForm();
 
             _rightClickMenu = new ContextMenuStrip();
+
+            // Quick Brightness Presets submenu
+            var presetsMenu = new ToolStripMenuItem("Presets");
+            presetsMenu.DropDownItems.Add("Gaming (100%)", null, (s, e) => ApplyPreset("Gaming", 100));
+            presetsMenu.DropDownItems.Add("Day (80%)", null, (s, e) => ApplyPreset("Day", 80));
+            presetsMenu.DropDownItems.Add("Evening (50%)", null, (s, e) => ApplyPreset("Evening", 50));
+            presetsMenu.DropDownItems.Add("Night (20%)", null, (s, e) => ApplyPreset("Night", 20));
+            _rightClickMenu.Items.Add(presetsMenu);
+
             _rightClickMenu.Items.Add("Options", null, (s, e) => _optionsForm.ShowAtTaskbar());
             _rightClickMenu.Items.Add("Refresh Monitors", null, (s, e) =>
             {
@@ -58,8 +71,56 @@ namespace PhotonTray
                 }
             };
 
+            // Optional Day/Night brightness auto-schedule checker (runs every 60s)
+            _scheduleTimer = new System.Windows.Forms.Timer { Interval = 60_000 };
+            _scheduleTimer.Tick += (s, e) => EvaluateSchedule();
+            _scheduleTimer.Start();
+
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             RegisterAppHotkeys();
+            UpdateTrayTooltip();
+        }
+
+        private void EvaluateSchedule()
+        {
+            var settings = SettingsManager.Current;
+            if (!settings.ScheduleEnabled)
+            {
+                _lastSchedulePhase = string.Empty;
+                return;
+            }
+
+            if (!TimeSpan.TryParse(settings.DayTime, out var dayStart) ||
+                !TimeSpan.TryParse(settings.NightTime, out var nightStart))
+            {
+                return;
+            }
+
+            var now = DateTime.Now.TimeOfDay;
+            bool isDay = dayStart <= nightStart
+                ? now >= dayStart && now < nightStart
+                : now >= dayStart || now < nightStart;
+
+            string phase = isDay ? "day" : "night";
+            if (phase == _lastSchedulePhase) return;
+
+            _lastSchedulePhase = phase;
+            int target = Math.Clamp(isDay ? settings.DayBrightness : settings.NightBrightness, 0, 100);
+            ApplyPreset(isDay ? "Day Schedule" : "Night Schedule", target);
+        }
+
+        private void ApplyPreset(string label, int brightnessPercent)
+        {
+            var monitors = MonitorManager.GetPhysicalMonitors();
+            foreach (var mon in monitors)
+            {
+                if (!mon.Brightness.IsSupported) continue;
+                uint clamped = (uint)Math.Clamp(brightnessPercent, (int)mon.Brightness.Min, (int)mon.Brightness.Max);
+                MonitorManager.SetSetting(mon.PhysicalHandle, SettingType.Brightness, clamped, mon.Brightness.Min, mon.Brightness.Max);
+                mon.Brightness.Current = clamped;
+            }
+
+            _osdToast.ShowToast(label, brightnessPercent);
             UpdateTrayTooltip();
         }
 
@@ -99,7 +160,6 @@ namespace PhotonTray
                 float cx = size / 2f;
                 float cy = size / 2f;
 
-                // 1. Draw 8 thick sunburst rays filling the canvas
                 using var rayPen = new Pen(Color.FromArgb(240, 240, 240), 2.2f)
                 {
                     StartCap = LineCap.Round,
@@ -117,7 +177,6 @@ namespace PhotonTray
                     g.DrawLine(rayPen, x1, y1, x2, y2);
                 }
 
-                // 2. Draw prominent center core
                 using var coreBrush = new SolidBrush(Color.FromArgb(255, 255, 255));
                 g.FillEllipse(coreBrush, cx - 5f, cy - 5f, 10f, 10f);
             }
@@ -158,27 +217,43 @@ namespace PhotonTray
             void AdjustActive(SettingType type, int delta)
             {
                 var monitors = MonitorManager.GetPhysicalMonitors();
-                if (monitors.Count > 0)
-                {
-                    var mon = monitors[0];
-                    uint cur = type == SettingType.Brightness ? mon.Brightness.Current : mon.Contrast.Current;
-                    int target = Math.Clamp((int)cur + delta, 0, 100);
-                    MonitorManager.SetSetting(mon.PhysicalHandle, type, (uint)target);
-                    if (type == SettingType.Brightness) mon.Brightness.Current = (uint)target;
-                    else mon.Contrast.Current = (uint)target;
-                }
+                if (monitors.Count == 0) return;
+
+                int idx = Math.Clamp(SettingsManager.Current.HotkeyTargetMonitorIndex, 0, monitors.Count - 1);
+                var mon = monitors[idx];
+                var caps = type == SettingType.Brightness ? mon.Brightness : mon.Contrast;
+                if (!caps.IsSupported) return;
+
+                uint target = (uint)Math.Clamp((int)caps.Current + delta, (int)caps.Min, (int)caps.Max);
+                MonitorManager.SetSetting(mon.PhysicalHandle, type, target, caps.Min, caps.Max);
+                caps.Current = target;
+
+                _osdToast.ShowToast(type == SettingType.Brightness ? "Brightness" : "Contrast", (int)target);
+                UpdateTrayTooltip();
             }
 
             void AdjustAll(SettingType type, int delta)
             {
                 var monitors = MonitorManager.GetPhysicalMonitors();
+                int lastTarget = 0;
+                bool anyUpdated = false;
+
                 foreach (var mon in monitors)
                 {
-                    uint cur = type == SettingType.Brightness ? mon.Brightness.Current : mon.Contrast.Current;
-                    int target = Math.Clamp((int)cur + delta, 0, 100);
-                    MonitorManager.SetSetting(mon.PhysicalHandle, type, (uint)target);
-                    if (type == SettingType.Brightness) mon.Brightness.Current = (uint)target;
-                    else mon.Contrast.Current = (uint)target;
+                    var caps = type == SettingType.Brightness ? mon.Brightness : mon.Contrast;
+                    if (!caps.IsSupported) continue;
+
+                    uint target = (uint)Math.Clamp((int)caps.Current + delta, (int)caps.Min, (int)caps.Max);
+                    MonitorManager.SetSetting(mon.PhysicalHandle, type, target, caps.Min, caps.Max);
+                    caps.Current = target;
+                    lastTarget = (int)target;
+                    anyUpdated = true;
+                }
+
+                if (anyUpdated)
+                {
+                    _osdToast.ShowToast(type == SettingType.Brightness ? "All Displays Brightness" : "All Displays Contrast", lastTarget);
+                    UpdateTrayTooltip();
                 }
             }
 
@@ -197,12 +272,15 @@ namespace PhotonTray
         {
             if (disposing)
             {
+                _scheduleTimer.Stop();
+                _scheduleTimer.Dispose();
                 SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
                 HotkeyManager.ClearHotkeys();
                 _notifyIcon.Visible = false;
                 _notifyIcon.Dispose();
                 _appIcon.Dispose();
                 _rightClickMenu.Dispose();
+                _osdToast.Dispose();
                 _popupForm.Dispose();
                 _optionsForm.Dispose();
             }

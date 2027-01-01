@@ -10,6 +10,12 @@ namespace PhotonTray
         private readonly Panel _scrollPanel;
         private readonly CheckBox _chkStartup;
         private readonly NumericUpDown _numStep;
+        private readonly CheckBox _chkSchedule;
+        private readonly TextBox _txtDayTime;
+        private readonly NumericUpDown _numDayBright;
+        private readonly TextBox _txtNightTime;
+        private readonly NumericUpDown _numNightBright;
+        private ComboBox? _cbTargetMonitor;
         private readonly Dictionary<string, (TextBox Box, Action<string> Setter, string DefaultVal)> _binders = new();
         private readonly Action _onSavedCallback;
 
@@ -69,7 +75,34 @@ namespace PhotonTray
             };
             _scrollPanel.Controls.Add(_numStep);
 
-            var sep = new Panel { Location = new Point(16, 76), Size = new Size(345, 1), BackColor = Color.FromArgb(50, 255, 255, 255) };
+            // Auto-Schedule section
+            _chkSchedule = new CheckBox
+            {
+                Text = "Enable Day / Night schedule",
+                AutoSize = true,
+                Location = new Point(16, 74),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Variable Text", 9f),
+                Cursor = Cursors.Hand,
+                Checked = SettingsManager.Current.ScheduleEnabled
+            };
+            _scrollPanel.Controls.Add(_chkSchedule);
+
+            var lblDay = new Label { Text = "Day:", Location = new Point(16, 102), AutoSize = true, ForeColor = Color.FromArgb(200, 200, 200) };
+            _txtDayTime = new TextBox { Text = SettingsManager.Current.DayTime, Location = new Point(54, 100), Width = 54, BackColor = Color.FromArgb(38, 38, 42), ForeColor = Color.White, TextAlign = HorizontalAlignment.Center };
+            _numDayBright = new NumericUpDown { Location = new Point(114, 100), Width = 52, Minimum = 0, Maximum = 100, Value = Math.Clamp(SettingsManager.Current.DayBrightness, 0, 100), BackColor = Color.FromArgb(38, 38, 42), ForeColor = Color.White };
+            _scrollPanel.Controls.Add(lblDay);
+            _scrollPanel.Controls.Add(_txtDayTime);
+            _scrollPanel.Controls.Add(_numDayBright);
+
+            var lblNight = new Label { Text = "Night:", Location = new Point(182, 102), AutoSize = true, ForeColor = Color.FromArgb(200, 200, 200) };
+            _txtNightTime = new TextBox { Text = SettingsManager.Current.NightTime, Location = new Point(226, 100), Width = 54, BackColor = Color.FromArgb(38, 38, 42), ForeColor = Color.White, TextAlign = HorizontalAlignment.Center };
+            _numNightBright = new NumericUpDown { Location = new Point(286, 100), Width = 52, Minimum = 0, Maximum = 100, Value = Math.Clamp(SettingsManager.Current.NightBrightness, 0, 100), BackColor = Color.FromArgb(38, 38, 42), ForeColor = Color.White };
+            _scrollPanel.Controls.Add(lblNight);
+            _scrollPanel.Controls.Add(_txtNightTime);
+            _scrollPanel.Controls.Add(_numNightBright);
+
+            var sep = new Panel { Location = new Point(16, 134), Size = new Size(345, 1), BackColor = Color.FromArgb(50, 255, 255, 255) };
             _scrollPanel.Controls.Add(sep);
 
             BuildHotkeyRows();
@@ -88,7 +121,37 @@ namespace PhotonTray
             bool isMultiMon = monitors.Count > 1;
             bool hasSharpness = false;
 
-            int y = 86;
+            int y = 144;
+
+            if (isMultiMon)
+            {
+                var lblTarget = new Label
+                {
+                    Text = "Hotkey target:",
+                    Location = new Point(16, y + 4),
+                    Width = 115,
+                    AutoSize = false,
+                    ForeColor = Color.FromArgb(220, 220, 220)
+                };
+                _scrollPanel.Controls.Add(lblTarget);
+
+                _cbTargetMonitor = new ComboBox
+                {
+                    DropDownStyle = ComboBoxStyle.DropDownList,
+                    BackColor = Color.FromArgb(38, 38, 42),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    Location = new Point(135, y + 1),
+                    Width = 228
+                };
+                foreach (var mon in monitors)
+                {
+                    _cbTargetMonitor.Items.Add(string.IsNullOrWhiteSpace(mon.Description) ? "Generic Monitor" : mon.Description);
+                }
+                _cbTargetMonitor.SelectedIndex = Math.Clamp(SettingsManager.Current.HotkeyTargetMonitorIndex, 0, monitors.Count - 1);
+                _scrollPanel.Controls.Add(_cbTargetMonitor);
+                y += 32;
+            }
 
             void AddKeyBinder(string title, string currentVal, Action<string> setter)
             {
@@ -242,6 +305,15 @@ namespace PhotonTray
             {
                 SettingsManager.SetStartWithWindows(_chkStartup.Checked);
                 SettingsManager.Current.StepSize = (int)_numStep.Value;
+                SettingsManager.Current.ScheduleEnabled = _chkSchedule.Checked;
+                SettingsManager.Current.DayTime = _txtDayTime.Text.Trim();
+                SettingsManager.Current.DayBrightness = (int)_numDayBright.Value;
+                SettingsManager.Current.NightTime = _txtNightTime.Text.Trim();
+                SettingsManager.Current.NightBrightness = (int)_numNightBright.Value;
+                if (_cbTargetMonitor != null && _cbTargetMonitor.SelectedIndex >= 0)
+                {
+                    SettingsManager.Current.HotkeyTargetMonitorIndex = _cbTargetMonitor.SelectedIndex;
+                }
 
                 foreach (var item in _binders.Values)
                 {
@@ -260,7 +332,18 @@ namespace PhotonTray
             };
             _scrollPanel.Controls.Add(btnSave);
 
-            this.ClientSize = new Size(385, Math.Min(y + 54, 520));
+            var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            var lblVer = new Label
+            {
+                Text = ver == null ? "PhotonTray • by Stanorius" : $"PhotonTray v{ver.Major}.{ver.Minor}.{ver.Build} • by Stanorius",
+                ForeColor = Color.FromArgb(140, 140, 150),
+                Font = new Font("Segoe UI Variable Text", 8f),
+                Location = new Point(16, y + 40),
+                AutoSize = true
+            };
+            _scrollPanel.Controls.Add(lblVer);
+
+            this.ClientSize = new Size(385, Math.Min(y + 72, 560));
         }
 
         private void PositionAboveTaskbar()
