@@ -6,13 +6,11 @@ namespace PhotonTray
 {
     internal static class Program
     {
-        private static Mutex? _appMutex;
-
         [STAThread]
         static void Main()
         {
             const string mutexName = "Local\\PhotonTray_SingleInstance_Mutex";
-            _appMutex = new Mutex(true, mutexName, out bool isNewInstance);
+            using var appMutex = new Mutex(true, mutexName, out bool isNewInstance);
 
             if (!isNewInstance)
             {
@@ -20,10 +18,17 @@ namespace PhotonTray
                 return;
             }
 
-            ApplicationConfiguration.Initialize();
-            Application.Run(new TrayApplicationContext());
-
-            _appMutex?.ReleaseMutex();
+            try
+            {
+                ApplicationConfiguration.Initialize();
+                Application.Run(new TrayApplicationContext());
+            }
+            finally
+            {
+                MonitorManager.DisposeCachedMonitors();
+                HotkeyManager.Dispose();
+                try { appMutex.ReleaseMutex(); } catch (ApplicationException) { }
+            }
         }
     }
 }

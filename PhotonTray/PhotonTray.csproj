@@ -7,6 +7,18 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>PhotonTray.ico</ApplicationIcon>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+
+    <!-- Windows File Explorer Metadata -->
+    <AssemblyTitle>PhotonTray</AssemblyTitle>
+    <Product>PhotonTray</Product>
+    <Description>Lightweight Windows 11-native system tray utility for hardware DDC/CI monitor brightness and contrast control.</Description>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
+    <Authors>Stanorius</Authors>
+    <Company>Stanorius</Company>
+    <Copyright>Copyright © 2026 Stanorius</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
