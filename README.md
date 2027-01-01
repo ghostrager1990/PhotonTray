@@ -23,7 +23,7 @@ A lightweight, Windows 11-native system tray utility for DDC/CI monitor control 
 | Feature | What It Gives You |
 | :--- | :--- |
 | **🪟 Windows 11 Fluent Flyout** | Native DWM Acrylic backdrop blur, rounded corners, and dark styling right above your tray. |
-| **🖥️ Hardware DDC/CI Control** | Adjusts real monitor backlight **Brightness** and **Contrast**—zero fake software dimming overlays. |
+| **🖥️ Hardware DDC/CI + Auto HDR** | Adjusts real backlight **Brightness** & **Contrast** when HDR is off—and automatically switches to Windows **SDR Content Brightness** (`DwmpSDRToHDRBoost`) when HDR is on! |
 | **🖱️ Smooth Wheel & OSD Toast** | Hover sliders to tweak by `2%`, live `B: XX% | C: XX%` tray tooltip, and non-activating translucent **OSD pill** on hotkey/preset changes. |
 | **🌅 Presets & Auto-Schedule** | One-click tray presets (**Gaming 100%**, **Day 80%**, **Evening 50%**, **Night 20%**) plus optional Day/Night time-based brightness scheduling. |
 | **🔀 Multi-Monitor & Sync All** | Auto-detects connected displays, updates live on plug/unplug (`DisplaySettingsChanged`), per-monitor hotkey target selector, and **Sync all**. |
@@ -37,8 +37,8 @@ Grab the latest build from **[Releases](https://github.com/ghostrager1990/Photon
 
 | Package | Best For |
 | :--- | :--- |
-| **`PhotonTray-v1.2.0-win-x64-slim.zip`** | Recommended if you already have **.NET 8 Desktop Runtime** |
-| **`PhotonTray-v1.2.0-win-x64.zip`** | Standalone — **no `.NET 8` runtime required** |
+| **`PhotonTray-v1.3.0-win-x64-slim.zip`** | Recommended if you already have **.NET 8 Desktop Runtime** |
+| **`PhotonTray-v1.3.0-win-x64.zip`** | Standalone — **no `.NET 8` runtime required** |
 
 1. Extract the zip anywhere on your PC.
 2. Launch **`PhotonTray.exe`** (left-click the tray sunburst icon to open the flyout).
