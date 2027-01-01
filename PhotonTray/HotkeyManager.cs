@@ -37,7 +37,10 @@ namespace PhotonTray
 
             public void Dispose()
             {
-                DestroyHandle();
+                if (Handle != IntPtr.Zero)
+                {
+                    DestroyHandle();
+                }
             }
         }
 
@@ -64,6 +67,7 @@ namespace PhotonTray
             if ((key & Keys.Shift) == Keys.Shift) modifiers |= 0x0004;
 
             Keys pureKey = key & ~Keys.Control & ~Keys.Alt & ~Keys.Shift;
+            if (pureKey == Keys.None) return false;
 
             int id = ++_currentId;
             if (RegisterHotKey(_window.Handle, id, modifiers, (uint)pureKey))
@@ -72,6 +76,12 @@ namespace PhotonTray
                 return true;
             }
             return false;
+        }
+
+        public static void Dispose()
+        {
+            ClearHotkeys();
+            _window.Dispose();
         }
     }
 }

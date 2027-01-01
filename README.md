@@ -1,48 +1,65 @@
+<div align="center">
+
+<img src="PhotonTray/PhotonTray.ico" alt="PhotonTray Icon" width="72">
+
 # PhotonTray
 
-**PhotonTray** is a lightweight, Windows 11-native system tray utility for instant monitor Brightness and Contrast control via DDC/CI.
+**Instant hardware brightness & contrast right from your taskbar.**
 
-Developed by **Stanorius** ([@ghostrager1990](https://github.com/ghostrager1990)).
+A lightweight, Windows 11-native system tray utility for DDC/CI monitor control with customizable global hotkeys.
 
----
+[![Release](https://img.shields.io/github/v/release/ghostrager1990/PhotonTray?color=0078D4&style=flat-square&logo=github)](https://github.com/ghostrager1990/PhotonTray/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/ghostrager1990/PhotonTray/build.yml?branch=main&style=flat-square&label=build)](https://github.com/ghostrager1990/PhotonTray/actions)
+[![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows)](https://microsoft.com)
+[![.NET](https://img.shields.io/badge/.NET-8.0%20WinForms-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-## Features
-
-- **Windows 11 Fluent Design:** Immersive dark theme with native DWM Acrylic backdrop blur and rounded corners.
-- **Hardware DDC/CI Control:** Directly controls monitor internal hardware brightness and contrast without software dimming overlays.
-- **Single & Multi-Monitor Support:**
-  - Auto-detects connected displays.
-  - Multi-monitor dropdown selector + **"Sync all"** mode to adjust all displays simultaneously.
-- **Smooth Mouse Wheel Support:** Hover over sliders and scroll to incrementally tweak settings by 2%.
-- **Global Customizable Hotkeys:**
-  - In-app key recording for Brightness/Contrast (+ / -).
-  - Multi-monitor broadcast hotkeys ("ALL").
-  - Adjustable step size (1% – 50%).
-- **Start with Windows:** Simple one-click startup toggle via options menu.
-- **Portable & Single-File:** Zero external dependencies or installation required.
+</div>
 
 ---
 
-## Controls & Shortcuts
+## ✨ Highlights
+
+| Feature | What It Gives You |
+| :--- | :--- |
+| **🪟 Windows 11 Fluent Flyout** | Native DWM Acrylic backdrop blur, rounded corners, and dark styling right above your tray. |
+| **🖥️ Hardware DDC/CI Control** | Adjusts real monitor backlight **Brightness** and **Contrast**—zero fake software dimming overlays. |
+| **🔀 Multi-Monitor & Sync All** | Auto-detects connected displays, updates live on plug/unplug (`DisplaySettingsChanged`), and supports **Refresh Monitors** + **Sync all**. |
+| **⌨️ Global Hotkeys** | Customizable keybindings for single or ALL displays with adjustable step size (`1%–50%`). |
+| **🖱️ Smooth Wheel & Live Tooltip** | Hover sliders and scroll to tweak by `2%`, with live `B: XX% | C: XX%` shown on tray hover. |
+| **🔒 Built-In Safety** | Single-instance `Mutex`, proper `DestroyPhysicalMonitors` / `DestroyIcon` cleanup, and safe min/max capability clamping. |
+
+---
+
+## 🚀 Download & Run
+
+Grab the latest build from **[Releases](https://github.com/ghostrager1990/PhotonTray/releases)**:
+
+| Package | Best For |
+| :--- | :--- |
+| **`PhotonTray-v1.1.0-win-x64-slim.zip`** | Recommended if you already have **.NET 8 Desktop Runtime** |
+| **`PhotonTray-v1.1.0-win-x64.zip`** | Standalone — **no `.NET 8` runtime required** |
+
+1. Extract the zip anywhere on your PC.
+2. Launch **`PhotonTray.exe`** (left-click the tray sunburst icon to open the flyout).
+
+---
+
+## 🎮 Controls & Shortcuts
 
 | Action | Control |
 | :--- | :--- |
 | **Open Flyout** | Left-click tray icon |
-| **Options & Settings** | Right-click tray icon $\rightarrow$ Options |
-| **Exit Application** | Right-click tray icon $\rightarrow$ Exit PhotonTray |
+| **Options & Hotkeys** | Right-click tray icon → **Options** |
+| **Re-detect Displays** | Right-click tray icon → **Refresh Monitors** |
 | **Fine Tuning** | Hover over slider + Mouse Wheel Scroll |
+| **Exit Application** | Right-click tray icon → **Exit PhotonTray** |
 
 ---
 
-## Credits & Attributions
+## 📄 License & Credits
 
-- **Iconography:** Application starburst icon sourced via [Pixabay](https://pixabay.com/).
-- **DDC/CI Hardware Communication:** Built on the Windows **Low-Level Monitor Configuration API** via `dxva2.dll` (`GetMonitorBrightness`, `SetMonitorBrightness`, `GetMonitorContrast`, `SetMonitorContrast`).
-- **Windows 11 Visual Styling:** Powered by the Windows **Desktop Window Manager (DWM)** API via `dwmapi.dll` (`DwmSetWindowAttribute`) for native dark mode, transient acrylic backdrops, and rounded window geometry.
-- **Input & Display Management:** Built with standard Windows Forms Win32 P/Invoke layers (`user32.dll` for `RegisterHotKey` and `EnumDisplayMonitors`).
-
----
-
-## License
-
-MIT License © 2026 Stanorius
+* Licensed under the **[MIT License](LICENSE)**.
+* Uses Windows Low-Level Monitor Configuration (`dxva2.dll`), Desktop Window Manager (`dwmapi.dll`), and Win32 hotkey/display APIs (`user32.dll`).
+* Iconography sourced via [Pixabay](https://pixabay.com/).
+* Developed by **Stanorius**.

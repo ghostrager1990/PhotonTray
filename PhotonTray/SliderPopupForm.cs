@@ -109,7 +109,6 @@ namespace PhotonTray
                 Size = new Size(260, 20),
                 Location = new Point(16, currentY + 20)
             };
-            _tbBrightness.Scroll += (s, e) => OnBrightnessChanged(_tbBrightness.Value);
             _tbBrightness.ValueChanged += (s, e) => OnBrightnessChanged(_tbBrightness.Value);
             _containerPanel.Controls.Add(_tbBrightness);
             currentY += 46;
@@ -131,7 +130,6 @@ namespace PhotonTray
                 Size = new Size(260, 20),
                 Location = new Point(16, currentY + 20)
             };
-            _tbContrast.Scroll += (s, e) => OnContrastChanged(_tbContrast.Value);
             _tbContrast.ValueChanged += (s, e) => OnContrastChanged(_tbContrast.Value);
             _containerPanel.Controls.Add(_tbContrast);
             currentY += 48;
@@ -227,11 +225,21 @@ namespace PhotonTray
             if (_selectedMonitor == null) return;
 
             _isUpdatingUi = true;
-            _tbBrightness.Value = (int)_selectedMonitor.Brightness.Current;
-            _lblBrightness.Text = $"Brightness: {_tbBrightness.Value}%";
+            _tbBrightness.Enabled = _selectedMonitor.Brightness.IsSupported;
+            _tbBrightness.Minimum = (int)_selectedMonitor.Brightness.Min;
+            _tbBrightness.Maximum = (int)Math.Max(_selectedMonitor.Brightness.Min + 1, _selectedMonitor.Brightness.Max);
+            _tbBrightness.Value = Math.Clamp((int)_selectedMonitor.Brightness.Current, _tbBrightness.Minimum, _tbBrightness.Maximum);
+            _lblBrightness.Text = _selectedMonitor.Brightness.IsSupported
+                ? $"Brightness: {_tbBrightness.Value}%"
+                : "Brightness: Not supported";
 
-            _tbContrast.Value = (int)_selectedMonitor.Contrast.Current;
-            _lblContrast.Text = $"Contrast: {_tbContrast.Value}%";
+            _tbContrast.Enabled = _selectedMonitor.Contrast.IsSupported;
+            _tbContrast.Minimum = (int)_selectedMonitor.Contrast.Min;
+            _tbContrast.Maximum = (int)Math.Max(_selectedMonitor.Contrast.Min + 1, _selectedMonitor.Contrast.Max);
+            _tbContrast.Value = Math.Clamp((int)_selectedMonitor.Contrast.Current, _tbContrast.Minimum, _tbContrast.Maximum);
+            _lblContrast.Text = _selectedMonitor.Contrast.IsSupported
+                ? $"Contrast: {_tbContrast.Value}%"
+                : "Contrast: Not supported";
             _isUpdatingUi = false;
         }
 
@@ -241,6 +249,7 @@ namespace PhotonTray
             _lblBrightness.Text = $"Brightness: {val}%";
 
             _brightCts?.Cancel();
+            _brightCts?.Dispose();
             _brightCts = new CancellationTokenSource();
             var token = _brightCts.Token;
 
@@ -250,16 +259,18 @@ namespace PhotonTray
                 {
                     if (_applyToAll)
                     {
-                        foreach (var mon in _monitors)
+                        foreach (var mon in _monitors.Where(m => m.Brightness.IsSupported))
                         {
-                            mon.Brightness.Current = (uint)val;
-                            MonitorManager.SetSetting(mon.PhysicalHandle, SettingType.Brightness, (uint)val);
+                            uint target = (uint)Math.Clamp(val, (int)mon.Brightness.Min, (int)mon.Brightness.Max);
+                            mon.Brightness.Current = target;
+                            MonitorManager.SetSetting(mon.PhysicalHandle, SettingType.Brightness, target, mon.Brightness.Min, mon.Brightness.Max);
                         }
                     }
-                    else if (_selectedMonitor != null)
+                    else if (_selectedMonitor != null && _selectedMonitor.Brightness.IsSupported)
                     {
-                        _selectedMonitor.Brightness.Current = (uint)val;
-                        MonitorManager.SetSetting(_selectedMonitor.PhysicalHandle, SettingType.Brightness, (uint)val);
+                        uint target = (uint)Math.Clamp(val, (int)_selectedMonitor.Brightness.Min, (int)_selectedMonitor.Brightness.Max);
+                        _selectedMonitor.Brightness.Current = target;
+                        MonitorManager.SetSetting(_selectedMonitor.PhysicalHandle, SettingType.Brightness, target, _selectedMonitor.Brightness.Min, _selectedMonitor.Brightness.Max);
                     }
                 }
             }, TaskScheduler.Default);
@@ -271,6 +282,7 @@ namespace PhotonTray
             _lblContrast.Text = $"Contrast: {val}%";
 
             _contrastCts?.Cancel();
+            _contrastCts?.Dispose();
             _contrastCts = new CancellationTokenSource();
             var token = _contrastCts.Token;
 
@@ -280,19 +292,33 @@ namespace PhotonTray
                 {
                     if (_applyToAll)
                     {
-                        foreach (var mon in _monitors)
+                        foreach (var mon in _monitors.Where(m => m.Contrast.IsSupported))
                         {
-                            mon.Contrast.Current = (uint)val;
-                            MonitorManager.SetSetting(mon.PhysicalHandle, SettingType.Contrast, (uint)val);
+                            uint target = (uint)Math.Clamp(val, (int)mon.Contrast.Min, (int)mon.Contrast.Max);
+                            mon.Contrast.Current = target;
+                            MonitorManager.SetSetting(mon.PhysicalHandle, SettingType.Contrast, target, mon.Contrast.Min, mon.Contrast.Max);
                         }
                     }
-                    else if (_selectedMonitor != null)
+                    else if (_selectedMonitor != null && _selectedMonitor.Contrast.IsSupported)
                     {
-                        _selectedMonitor.Contrast.Current = (uint)val;
-                        MonitorManager.SetSetting(_selectedMonitor.PhysicalHandle, SettingType.Contrast, (uint)val);
+                        uint target = (uint)Math.Clamp(val, (int)_selectedMonitor.Contrast.Min, (int)_selectedMonitor.Contrast.Max);
+                        _selectedMonitor.Contrast.Current = target;
+                        MonitorManager.SetSetting(_selectedMonitor.PhysicalHandle, SettingType.Contrast, target, _selectedMonitor.Contrast.Min, _selectedMonitor.Contrast.Max);
                     }
                 }
             }, TaskScheduler.Default);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _brightCts?.Cancel();
+                _brightCts?.Dispose();
+                _contrastCts?.Cancel();
+                _contrastCts?.Dispose();
+            }
+            base.Dispose(disposing);
         }
 
         private void PositionAboveTaskbar()

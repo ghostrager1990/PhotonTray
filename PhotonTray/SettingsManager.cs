@@ -23,6 +23,9 @@ namespace PhotonTray
 
     public static class SettingsManager
     {
+        private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string AppName = "PhotonTray";
+
         private static readonly string SettingsPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PhotonTray", "settings.json");
 
@@ -43,7 +46,10 @@ namespace PhotonTray
                     Current = JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
                 }
             }
-            catch { Current = new AppSettings(); }
+            catch
+            {
+                Current = new AppSettings();
+            }
         }
 
         public static void Save()
@@ -60,22 +66,35 @@ namespace PhotonTray
 
         public static bool IsStartWithWindows()
         {
-            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", false);
-            return key?.GetValue("PhotonTray") != null;
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(RunKey, false);
+                return key?.GetValue(AppName) != null;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public static void SetStartWithWindows(bool enable)
         {
-            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
-            if (key == null) return;
-            if (enable)
+            try
             {
-                key.SetValue("PhotonTray", $"\"{Application.ExecutablePath}\"");
+                using var key = Registry.CurrentUser.OpenSubKey(RunKey, true);
+                if (key == null) return;
+
+                if (enable)
+                {
+                    string exePath = Environment.ProcessPath ?? Application.ExecutablePath;
+                    key.SetValue(AppName, $"\"{exePath}\"");
+                }
+                else
+                {
+                    key.DeleteValue(AppName, false);
+                }
             }
-            else
-            {
-                key.DeleteValue("PhotonTray", false);
-            }
+            catch { }
         }
     }
 }

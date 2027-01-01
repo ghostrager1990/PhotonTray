@@ -245,7 +245,13 @@ namespace PhotonTray
 
                 foreach (var item in _binders.Values)
                 {
-                    item.Setter(item.Box.Text);
+                    string keyText = item.Box.Text;
+                    if (keyText == "Press Keys..." || keyText.EndsWith("..."))
+                    {
+                        keyText = item.DefaultVal;
+                        item.Box.Text = keyText;
+                    }
+                    item.Setter(keyText);
                 }
 
                 SettingsManager.Save();

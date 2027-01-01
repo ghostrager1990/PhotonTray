@@ -1,32 +1,43 @@
 ﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace PhotonTray
 {
     public class TrayApplicationContext : ApplicationContext
     {
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DestroyIcon(IntPtr hIcon);
+
         private readonly NotifyIcon _notifyIcon;
+        private readonly Icon _appIcon;
         private readonly SliderPopupForm _popupForm;
         private readonly OptionsForm _optionsForm;
         private readonly ContextMenuStrip _rightClickMenu;
 
         public TrayApplicationContext()
         {
-            Icon appIcon = CreateCrispTrayIcon();
+            _appIcon = CreateCrispTrayIcon();
 
             _popupForm = new SliderPopupForm();
             _optionsForm = new OptionsForm(RegisterAppHotkeys);
 
             _rightClickMenu = new ContextMenuStrip();
             _rightClickMenu.Items.Add("Options", null, (s, e) => _optionsForm.ShowAtTaskbar());
+            _rightClickMenu.Items.Add("Refresh Monitors", null, (s, e) =>
+            {
+                MonitorManager.GetPhysicalMonitors(forceRefresh: true);
+                UpdateTrayTooltip();
+            });
             _rightClickMenu.Items.Add(new ToolStripSeparator());
 
             _notifyIcon = new NotifyIcon
             {
-                Icon = appIcon,
+                Icon = _appIcon,
                 Text = "PhotonTray - Brightness & Contrast",
                 Visible = true,
                 ContextMenuStrip = _rightClickMenu
@@ -43,10 +54,37 @@ namespace PhotonTray
                 if (e.Button == MouseButtons.Left)
                 {
                     _popupForm.ShowAtTaskbar();
+                    UpdateTrayTooltip();
                 }
             };
 
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             RegisterAppHotkeys();
+            UpdateTrayTooltip();
+        }
+
+        private void OnDisplaySettingsChanged(object? sender, EventArgs e)
+        {
+            MonitorManager.GetPhysicalMonitors(forceRefresh: true);
+            UpdateTrayTooltip();
+        }
+
+        private void UpdateTrayTooltip()
+        {
+            try
+            {
+                var monitors = MonitorManager.GetPhysicalMonitors();
+                if (monitors.Count == 0)
+                {
+                    _notifyIcon.Text = "PhotonTray — No DDC/CI displays";
+                    return;
+                }
+
+                var primary = monitors[0];
+                string tip = $"PhotonTray — B: {primary.Brightness.Current}% | C: {primary.Contrast.Current}%";
+                _notifyIcon.Text = tip.Length > 63 ? tip[..63] : tip;
+            }
+            catch { }
         }
 
         private static Icon CreateCrispTrayIcon()
@@ -84,7 +122,16 @@ namespace PhotonTray
                 g.FillEllipse(coreBrush, cx - 5f, cy - 5f, 10f, 10f);
             }
 
-            return Icon.FromHandle(bmp.GetHicon());
+            IntPtr hIcon = bmp.GetHicon();
+            try
+            {
+                using var temp = Icon.FromHandle(hIcon);
+                return (Icon)temp.Clone();
+            }
+            finally
+            {
+                DestroyIcon(hIcon);
+            }
         }
 
         private void RegisterAppHotkeys()
@@ -150,8 +197,11 @@ namespace PhotonTray
         {
             if (disposing)
             {
+                SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
                 HotkeyManager.ClearHotkeys();
+                _notifyIcon.Visible = false;
                 _notifyIcon.Dispose();
+                _appIcon.Dispose();
                 _rightClickMenu.Dispose();
                 _popupForm.Dispose();
                 _optionsForm.Dispose();
