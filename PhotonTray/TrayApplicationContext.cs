@@ -116,7 +116,7 @@ namespace PhotonTray
             {
                 if (!mon.Brightness.IsSupported) continue;
                 uint clamped = (uint)Math.Clamp(brightnessPercent, (int)mon.Brightness.Min, (int)mon.Brightness.Max);
-                MonitorManager.SetSetting(mon.PhysicalHandle, SettingType.Brightness, clamped, mon.Brightness.Min, mon.Brightness.Max);
+                MonitorManager.SetSetting(mon, SettingType.Brightness, clamped);
                 mon.Brightness.Current = clamped;
             }
 
@@ -225,10 +225,13 @@ namespace PhotonTray
                 if (!caps.IsSupported) return;
 
                 uint target = (uint)Math.Clamp((int)caps.Current + delta, (int)caps.Min, (int)caps.Max);
-                MonitorManager.SetSetting(mon.PhysicalHandle, type, target, caps.Min, caps.Max);
+                MonitorManager.SetSetting(mon, type, target);
                 caps.Current = target;
 
-                _osdToast.ShowToast(type == SettingType.Brightness ? "Brightness" : "Contrast", (int)target);
+                string label = type == SettingType.Brightness
+                    ? (mon.IsHdrActive ? "SDR Brightness" : "Brightness")
+                    : "Contrast";
+                _osdToast.ShowToast(label, (int)target);
                 UpdateTrayTooltip();
             }
 
@@ -244,7 +247,7 @@ namespace PhotonTray
                     if (!caps.IsSupported) continue;
 
                     uint target = (uint)Math.Clamp((int)caps.Current + delta, (int)caps.Min, (int)caps.Max);
-                    MonitorManager.SetSetting(mon.PhysicalHandle, type, target, caps.Min, caps.Max);
+                    MonitorManager.SetSetting(mon, type, target);
                     caps.Current = target;
                     lastTarget = (int)target;
                     anyUpdated = true;

@@ -181,9 +181,10 @@ namespace PhotonTray
             if (_monitors.Count == 1)
             {
                 _selectedMonitor = _monitors[0];
-                _lblSingleMonitorTitle.Text = string.IsNullOrWhiteSpace(_selectedMonitor.Description)
+                string baseName = string.IsNullOrWhiteSpace(_selectedMonitor.Description)
                     ? "Display 1"
                     : _selectedMonitor.Description;
+                _lblSingleMonitorTitle.Text = _selectedMonitor.IsHdrActive ? $"{baseName} (HDR)" : baseName;
 
                 _lblSingleMonitorTitle.Visible = true;
                 _cbMonitors.Visible = false;
@@ -230,7 +231,7 @@ namespace PhotonTray
             _tbBrightness.Maximum = (int)Math.Max(_selectedMonitor.Brightness.Min + 1, _selectedMonitor.Brightness.Max);
             _tbBrightness.Value = Math.Clamp((int)_selectedMonitor.Brightness.Current, _tbBrightness.Minimum, _tbBrightness.Maximum);
             _lblBrightness.Text = _selectedMonitor.Brightness.IsSupported
-                ? $"Brightness: {_tbBrightness.Value}%"
+                ? (_selectedMonitor.IsHdrActive ? $"SDR Brightness: {_tbBrightness.Value}%" : $"Brightness: {_tbBrightness.Value}%")
                 : "Brightness: Not supported";
 
             _tbContrast.Enabled = _selectedMonitor.Contrast.IsSupported;
@@ -246,7 +247,9 @@ namespace PhotonTray
         private void OnBrightnessChanged(int val)
         {
             if (_isUpdatingUi) return;
-            _lblBrightness.Text = $"Brightness: {val}%";
+            _lblBrightness.Text = (_selectedMonitor?.IsHdrActive == true)
+                ? $"SDR Brightness: {val}%"
+                : $"Brightness: {val}%";
 
             _brightCts?.Cancel();
             _brightCts?.Dispose();
@@ -263,14 +266,14 @@ namespace PhotonTray
                         {
                             uint target = (uint)Math.Clamp(val, (int)mon.Brightness.Min, (int)mon.Brightness.Max);
                             mon.Brightness.Current = target;
-                            MonitorManager.SetSetting(mon.PhysicalHandle, SettingType.Brightness, target, mon.Brightness.Min, mon.Brightness.Max);
+                            MonitorManager.SetSetting(mon, SettingType.Brightness, target);
                         }
                     }
                     else if (_selectedMonitor != null && _selectedMonitor.Brightness.IsSupported)
                     {
                         uint target = (uint)Math.Clamp(val, (int)_selectedMonitor.Brightness.Min, (int)_selectedMonitor.Brightness.Max);
                         _selectedMonitor.Brightness.Current = target;
-                        MonitorManager.SetSetting(_selectedMonitor.PhysicalHandle, SettingType.Brightness, target, _selectedMonitor.Brightness.Min, _selectedMonitor.Brightness.Max);
+                        MonitorManager.SetSetting(_selectedMonitor, SettingType.Brightness, target);
                     }
                 }
             }, TaskScheduler.Default);

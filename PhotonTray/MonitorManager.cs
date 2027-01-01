@@ -16,8 +16,10 @@ namespace PhotonTray
 
     public class MonitorInfo
     {
+        public IntPtr HMonitor { get; set; }
         public IntPtr PhysicalHandle { get; set; }
         public string Description { get; set; } = string.Empty;
+        public bool IsHdrActive { get; set; }
         public MonitorCapabilities Brightness { get; set; } = new();
         public MonitorCapabilities Contrast { get; set; } = new();
     }
@@ -72,8 +74,18 @@ namespace PhotonTray
                 {
                     foreach (var mon in _cachedMonitors)
                     {
-                        if (mon.Brightness.IsSupported &&
-                            GetMonitorBrightness(mon.PhysicalHandle, out _, out uint curB, out _))
+                        var (isHdr, sdrPct) = HdrBrightnessHelper.GetHdrState(mon.HMonitor);
+                        mon.IsHdrActive = isHdr;
+
+                        if (isHdr)
+                        {
+                            mon.Brightness.IsSupported = true;
+                            mon.Brightness.Min = 0;
+                            mon.Brightness.Max = 100;
+                            mon.Brightness.Current = sdrPct;
+                        }
+                        else if (mon.Brightness.IsSupported &&
+                                 GetMonitorBrightness(mon.PhysicalHandle, out _, out uint curB, out _))
                         {
                             mon.Brightness.Current = curB;
                         }
@@ -103,11 +115,19 @@ namespace PhotonTray
                             {
                                 var info = new MonitorInfo
                                 {
+                                    HMonitor = hMon,
                                     PhysicalHandle = phys.hPhysicalMonitor,
                                     Description = phys.szPhysicalMonitorDescription
                                 };
 
-                                if (GetMonitorBrightness(phys.hPhysicalMonitor, out uint minB, out uint curB, out uint maxB) && maxB > minB)
+                                var (isHdr, sdrPct) = HdrBrightnessHelper.GetHdrState(hMon);
+                                info.IsHdrActive = isHdr;
+
+                                if (isHdr)
+                                {
+                                    info.Brightness = new MonitorCapabilities { IsSupported = true, Min = 0, Current = sdrPct, Max = 100 };
+                                }
+                                else if (GetMonitorBrightness(phys.hPhysicalMonitor, out uint minB, out uint curB, out uint maxB) && maxB > minB)
                                 {
                                     info.Brightness = new MonitorCapabilities { IsSupported = true, Min = minB, Current = curB, Max = maxB };
                                 }
@@ -156,6 +176,17 @@ namespace PhotonTray
                 DestroyPhysicalMonitors((uint)array.Length, array);
             }
             catch { }
+        }
+
+        public static bool SetSetting(MonitorInfo mon, SettingType setting, uint value)
+        {
+            if (setting == SettingType.Brightness && mon.IsHdrActive)
+            {
+                return HdrBrightnessHelper.SetSdrBrightnessPercent(mon.HMonitor, value);
+            }
+
+            var caps = setting == SettingType.Brightness ? mon.Brightness : mon.Contrast;
+            return SetSetting(mon.PhysicalHandle, setting, value, caps.Min, caps.Max);
         }
 
         public static bool SetSetting(IntPtr physicalHandle, SettingType setting, uint value, uint min = 0, uint max = 100)

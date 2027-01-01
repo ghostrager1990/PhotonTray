@@ -13,9 +13,9 @@
     <AssemblyTitle>PhotonTray</AssemblyTitle>
     <Product>PhotonTray</Product>
     <Description>Lightweight Windows 11-native system tray utility for hardware DDC/CI monitor brightness and contrast control.</Description>
-    <Version>1.2.0</Version>
-    <AssemblyVersion>1.2.0.0</AssemblyVersion>
-    <FileVersion>1.2.0.0</FileVersion>
+    <Version>1.3.0</Version>
+    <AssemblyVersion>1.3.0.0</AssemblyVersion>
+    <FileVersion>1.3.0.0</FileVersion>
     <Authors>Stanorius</Authors>
     <Company>Stanorius</Company>
     <Copyright>Copyright © 2026 Stanorius</Copyright>
